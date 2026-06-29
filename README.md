@@ -4,8 +4,6 @@
 
 > if something actually happened on our network, would the logs show it?
 
-I'm Hassan Azeem — college junior studying cybersecurity and cloud security. I make projects like this for fun and to see how much I can teach myself. FRACTURE started because I was tired of reading about "enable Sysmon" and "ship 4625 to your SIEM" in theory without a simple way to sanity-check whether my *profile* of logging would actually catch real attack patterns.
-
 **This repo is actively being built.** v0.3.x is usable, but I'm updating it frequently. Things will change, screens will get reworked, and there's a lot I still want to add (real config parsers, cloud log sources, etc.). Treat it as a learning project that happens to be useful — not a finished product.
 
 ---
