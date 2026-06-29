@@ -1,0 +1,11 @@
+name: soc-starter
+sensors:
+  sysmon: true
+  powershell_logs: true
+  failed_logins: true
+  dns_queries: true
+  proxy_logs: true
+  process_cmdline: true
+  lsass_monitoring: true
+  edr_alerts: true
+description: Lean SOC bundle many small teams aim for.

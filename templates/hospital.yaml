@@ -1,0 +1,14 @@
+name: hospital
+sensors:
+  sysmon: true
+  powershell_logs: true
+  failed_logins: true
+  dns_queries: true
+  proxy_logs: true
+  process_cmdline: true
+  lsass_monitoring: true
+  registry_auditing: true
+  scheduled_task_logs: true
+  vpn_auth_logs: true
+  edr_alerts: true
+description: High-sensitivity environment with full sensor coverage.

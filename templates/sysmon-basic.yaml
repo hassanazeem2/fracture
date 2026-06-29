@@ -1,0 +1,7 @@
+name: sysmon-basic
+sensors:
+  sysmon: true
+  failed_logins: true
+  process_cmdline: true
+  registry_auditing: true
+description: Common starter stack with Sysmon and command-line auditing.

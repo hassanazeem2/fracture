@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fracture"
+version = "0.3.3"
+description = "Find the holes in your security logging before hackers do."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Hassan Azeem" }]
+dependencies = []
+
+[project.scripts]
+fracture = "fracture.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

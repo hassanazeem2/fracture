@@ -1,0 +1,7 @@
+name: minimal-budget
+sensors:
+  failed_logins: true
+  powershell_logs: true
+  dns_queries: true
+  scheduled_task_logs: true
+description: Cheap wins first — maximum visibility per dollar spent.

@@ -1,0 +1,4 @@
+name: windows-default
+sensors:
+  failed_logins: true
+description: Stock Windows logging only — a realistic weak starting point.

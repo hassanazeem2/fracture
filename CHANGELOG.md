@@ -1,0 +1,55 @@
+# Changelog
+
+All notable changes to FRACTURE are documented here.
+
+## [0.3.1] - 2026-06-28
+
+### Changed
+
+- Redesigned ASCII art as log-pipeline diagrams (inventory, audit checklist, coverage matrix)
+- Expanded color palette — rainbow coverage meters and per-line art coloring
+- Replaced simulation language with operational tooling copy (log sources, event IDs, SIEM ingest)
+- Boot/scan animations now read like CLI audit steps, not radar simulations
+- Detection coverage shows required logs (4625, 4104, Sysmon E10) instead of incident replays
+
+## [0.3.0] - 2026-06-28
+
+### Added
+
+- Attack drill screen with 8 incident replays (credential spray, LSASS dump, DNS exfil, and more)
+- Severity fracture map on scan and report screens
+- Interactive what-if fixes — apply visibility patches directly from the menu
+- Profile persistence under `.fracture/profile.json`
+- YAML template files for all starter stacks
+- Polished HTML export with severity map, drill verdicts, and FRACTURE branding
+
+### Changed
+
+- Reports now include attack drill visibility scores
+- Export JSON includes severity counts and drill results
+
+## [0.2.0] - 2026-06-28
+
+### Added
+
+- Boot sequence animation on launch (radar sweep, fracture crack, knowledge-base sync)
+- Loading animations for scan, export, template load, profile sync, and what-if flows
+- Markdown, JSON, and HTML report exporters
+- Expanded sensor profile with registry, scheduled task, VPN, and EDR checks
+- `soc-starter` real-world template
+- Engine unit tests
+
+### Changed
+
+- Scan flow now runs a staged animated progress sequence before results
+- Export writes three artifacts under `artifacts/`
+
+## [0.1.0] - 2026-06-28
+
+### Added
+
+- Initial release of the FRACTURE terminal experience
+- Fractured ASCII art on every screen
+- Blind-spot cartographer engine with plain-English fracture reports
+- Sensor profile toggles and stack templates
+- Markdown report export
