@@ -14,7 +14,8 @@ I'm Hassan Azeem — college junior studying cybersecurity and cloud security. I
 
 Full walkthrough — boot, menu, profile, gap audit, detection coverage, export:
 
-![FRACTURE terminal demo — full walkthrough](docs/images/fracture-demo.jpg)
+![FRACTURE terminal demo — full walkthrough] <img width="1876" height="1828" alt="Screen Recording 2026-06-29 at 3 40 55 AM" src="https://github.com/user-attachments/assets/b03f70dd-404b-49dd-90d6-1ca13439ff40" />
+
 
 *Recorded from my machine running `make run`. Shows the ASCII UI, menu flow, and how coverage changes as you work through the tool.*
 
