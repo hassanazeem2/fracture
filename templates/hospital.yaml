@@ -11,4 +11,8 @@ sensors:
   scheduled_task_logs: true
   vpn_auth_logs: true
   edr_alerts: true
+  cloudtrail: true
+  entra_signins: true
+  vpc_flow_logs: true
+  guardduty_findings: true
 description: High-sensitivity environment with full sensor coverage.

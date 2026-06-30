@@ -1,13 +1,19 @@
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
+import tempfile
 
 from fracture.engine import (
     SensorProfile,
     apply_template,
+    diff_profiles,
+    export_profile_yaml,
     load_profile,
+    load_profile_file,
     load_template_yaml,
     replay_all_scenarios,
+    resolve_profile,
     save_profile,
     scan_profile,
     severity_counts,
@@ -24,6 +30,11 @@ class EngineTests(unittest.TestCase):
         result = scan_profile(apply_template("hospital"))
         self.assertGreaterEqual(result.coverage_percent, 90)
         self.assertEqual(len(result.blind_spots), 0)
+
+    def test_cloud_hybrid_has_cloud_sources(self) -> None:
+        profile = apply_template("cloud-hybrid")
+        self.assertTrue(profile.cloudtrail)
+        self.assertTrue(profile.entra_signins)
 
     def test_template_names_apply(self) -> None:
         profile = apply_template("sysmon-basic")
@@ -48,9 +59,6 @@ class EngineTests(unittest.TestCase):
         self.assertGreater(counts["critical"], 0)
 
     def test_profile_roundtrip(self) -> None:
-        from pathlib import Path
-        import tempfile
-
         profile = apply_template("minimal-budget")
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "profile.json"
@@ -59,6 +67,25 @@ class EngineTests(unittest.TestCase):
             assert loaded is not None
             self.assertEqual(loaded.name, "minimal-budget")
             self.assertTrue(loaded.powershell_logs)
+
+    def test_profile_yaml_roundtrip(self) -> None:
+        profile = apply_template("cloud-hybrid")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "profile.yaml"
+            export_profile_yaml(profile, path)
+            loaded = load_profile_file(path)
+            self.assertEqual(loaded.name, "cloud-hybrid")
+            self.assertTrue(loaded.guardduty_findings)
+
+    def test_diff_profiles(self) -> None:
+        left = apply_template("windows-default")
+        right = apply_template("cloud-hybrid")
+        rows = diff_profiles(left, right)
+        self.assertGreater(len(rows), 0)
+
+    def test_resolve_profile_template(self) -> None:
+        profile = resolve_profile(template="soc-starter")
+        self.assertEqual(profile.name, "soc-starter")
 
 
 if __name__ == "__main__":

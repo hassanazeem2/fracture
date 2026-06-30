@@ -19,6 +19,34 @@ class SensorProfile:
     scheduled_task_logs: bool = False
     vpn_auth_logs: bool = False
     edr_alerts: bool = False
+    cloudtrail: bool = False
+    entra_signins: bool = False
+    vpc_flow_logs: bool = False
+    guardduty_findings: bool = False
+
+
+ENDPOINT_SENSOR_KEYS = [
+    "sysmon",
+    "powershell_logs",
+    "failed_logins",
+    "dns_queries",
+    "proxy_logs",
+    "process_cmdline",
+    "lsass_monitoring",
+    "registry_auditing",
+    "scheduled_task_logs",
+    "vpn_auth_logs",
+    "edr_alerts",
+]
+
+CLOUD_SENSOR_KEYS = [
+    "cloudtrail",
+    "entra_signins",
+    "vpc_flow_logs",
+    "guardduty_findings",
+]
+
+SENSOR_KEYS = ENDPOINT_SENSOR_KEYS + CLOUD_SENSOR_KEYS
 
 
 @dataclass
@@ -48,6 +76,10 @@ CHECKS = [
     ("scheduled_task_logs", "Persistence via scheduled task", "task creation is not logged", "Monitor Event ID 4698 and Sysmon Event 1", "medium"),
     ("vpn_auth_logs", "Remote attacker logged in through VPN", "VPN auth logs are missing", "Centralize VPN authentication logs", "high"),
     ("edr_alerts", "Endpoint attack with no alert trail", "no EDR alert stream", "Route EDR alerts into your SIEM", "medium"),
+    ("cloudtrail", "AWS API abuse after key leak", "CloudTrail not in SIEM", "Ship CloudTrail management + data events to your SIEM", "critical"),
+    ("entra_signins", "Stolen Azure AD session", "Entra sign-in logs missing", "Ingest Entra ID sign-in + audit logs", "critical"),
+    ("vpc_flow_logs", "Cloud lateral movement unseen", "no VPC flow logs", "Enable VPC flow logs and centralize them", "high"),
+    ("guardduty_findings", "AWS threats with no alert path", "GuardDuty findings not routed", "Forward GuardDuty findings to SNS/SIEM", "high"),
 ]
 
 
@@ -87,6 +119,10 @@ TEMPLATES: dict[str, SensorProfile] = {
         scheduled_task_logs=True,
         vpn_auth_logs=True,
         edr_alerts=True,
+        cloudtrail=True,
+        entra_signins=True,
+        vpc_flow_logs=True,
+        guardduty_findings=True,
     ),
     "minimal-budget": SensorProfile(
         name="minimal-budget",
@@ -105,6 +141,16 @@ TEMPLATES: dict[str, SensorProfile] = {
         process_cmdline=True,
         lsass_monitoring=True,
         edr_alerts=True,
+    ),
+    "cloud-hybrid": SensorProfile(
+        name="cloud-hybrid",
+        sysmon=True,
+        failed_logins=True,
+        edr_alerts=True,
+        cloudtrail=True,
+        entra_signins=True,
+        vpc_flow_logs=True,
+        guardduty_findings=True,
     ),
 }
 
@@ -128,7 +174,15 @@ SENSOR_LABELS: dict[str, str] = {
     "scheduled_task_logs": "Scheduled task creation logs",
     "vpn_auth_logs": "VPN authentication logs",
     "edr_alerts": "EDR alert stream",
+    "cloudtrail": "AWS CloudTrail",
+    "entra_signins": "Entra ID sign-in logs",
+    "vpc_flow_logs": "VPC flow logs",
+    "guardduty_findings": "GuardDuty findings",
 }
+
+
+def sensor_toggle_list() -> list[tuple[str, str]]:
+    return [(key, SENSOR_LABELS[key]) for key in SENSOR_KEYS]
 
 
 @dataclass
@@ -212,6 +266,30 @@ SCENARIOS: list[AttackScenario] = [
         sensors=["sysmon", "failed_logins", "process_cmdline"],
         severity="high",
         log_refs="Sysmon ingest · 4625 · 4688",
+    ),
+    AttackScenario(
+        id="aws-api-abuse",
+        title="AWS API abuse",
+        story="Leaked access keys used for recon and resource creation. Needs CloudTrail and GuardDuty in the hunt path.",
+        sensors=["cloudtrail", "guardduty_findings"],
+        severity="critical",
+        log_refs="CloudTrail mgmt events · GuardDuty findings",
+    ),
+    AttackScenario(
+        id="entra-token-theft",
+        title="Entra ID token theft",
+        story="Stolen refresh token used for mailbox or portal access. Sign-in logs are the first place you look.",
+        sensors=["entra_signins", "cloudtrail"],
+        severity="critical",
+        log_refs="Entra sign-in logs · risky sign-in policy alerts",
+    ),
+    AttackScenario(
+        id="cloud-network-pivot",
+        title="Cloud network pivot",
+        story="Attacker moves between subnets or exfiltrates over unusual ports. Flow logs show what agents miss.",
+        sensors=["vpc_flow_logs", "cloudtrail"],
+        severity="high",
+        log_refs="VPC flow logs · CloudTrail Describe*/Create* spikes",
     ),
 ]
 
@@ -303,5 +381,51 @@ def save_profile(profile: SensorProfile, path: Path) -> Path:
 def load_profile(path: Path) -> SensorProfile | None:
     if not path.is_file():
         return None
-    data = json.loads(path.read_text(encoding="utf-8"))
-    return SensorProfile(**data)
+    return load_profile_file(path)
+
+
+def load_profile_file(path: Path) -> SensorProfile:
+    raw = path.read_text(encoding="utf-8")
+    if path.suffix.lower() in {".yaml", ".yml"}:
+        return _profile_from_yaml_text(raw)
+    data = json.loads(raw)
+    return _profile_from_fields(data)
+
+
+def _profile_from_fields(data: dict) -> SensorProfile:
+    profile = SensorProfile(name=data.get("name", "custom"))
+    for key in SENSOR_KEYS:
+        if key in data:
+            setattr(profile, key, bool(data[key]))
+    return profile
+
+
+def export_profile_yaml(profile: SensorProfile, path: Path) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lines = [
+        f"name: {profile.name}",
+        "sensors:",
+    ]
+    for key in SENSOR_KEYS:
+        value = "true" if getattr(profile, key) else "false"
+        lines.append(f"  {key}: {value}")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+def diff_profiles(left: SensorProfile, right: SensorProfile) -> list[tuple[str, bool, bool]]:
+    rows: list[tuple[str, bool, bool]] = []
+    for key in SENSOR_KEYS:
+        lv = bool(getattr(left, key))
+        rv = bool(getattr(right, key))
+        if lv != rv:
+            rows.append((SENSOR_LABELS[key], lv, rv))
+    return rows
+
+
+def resolve_profile(*, template: str | None = None, profile: Path | None = None) -> SensorProfile:
+    if profile is not None:
+        return load_profile_file(profile)
+    if template is not None:
+        return apply_template(template)
+    return SensorProfile()

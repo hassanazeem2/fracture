@@ -83,6 +83,14 @@ ART_EXPORT = r"""
     └─────────────┘
 """
 
+ART_SHARE = r"""
+    ┌ profile.yaml ─────┐
+    │  export  ⇄ import │
+    │  share w/ team    │
+    └─────────┬─────────┘
+              └── diff stacks
+"""
+
 ART_ABOUT = r"""
        ╱╲ FRACTURE ╱╲
       ╱  ╲────────╱  ╲
@@ -129,6 +137,7 @@ GLYPHS: dict[str, str] = {
     "whatif": ART_WHATIF,
     "templates": ART_TEMPLATES,
     "export": ART_EXPORT,
+    "share": ART_SHARE,
     "about": ART_ABOUT,
     "exit": ART_EXIT,
     "scenarios": ART_SCENARIOS,

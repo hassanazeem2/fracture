@@ -16,14 +16,19 @@ from .animations import (
 )
 from .art.glyphs import GLYPHS
 from .engine import (
+    SENSOR_KEYS,
     SENSOR_LABELS,
     ScenarioResult,
     SensorProfile,
     apply_template,
+    diff_profiles,
+    export_profile_yaml,
     load_profile,
+    load_profile_file,
     replay_all_scenarios,
     save_profile,
     scan_profile,
+    sensor_toggle_list,
     severity_counts,
 )
 from .exporter import export_html, export_json, export_markdown
@@ -61,7 +66,7 @@ class FractureTui:
         self.session = "fx-" + __import__("secrets").token_hex(3)
 
     def _active_sources(self) -> int:
-        return sum(1 for key in SENSOR_LABELS if getattr(self.profile, key))
+        return sum(1 for key in SENSOR_KEYS if getattr(self.profile, key))
 
     def _banner(self, screen: str) -> None:
         clear()
@@ -79,7 +84,7 @@ class FractureTui:
             draw_status_strip(
                 self.last_scan.coverage_percent,
                 self._active_sources(),
-                len(SENSOR_LABELS),
+                len(SENSOR_KEYS),
             )
         )
         body.extend(draw_option_rail(options))
@@ -101,6 +106,7 @@ class FractureTui:
                     ("06", "export artifacts", "export"),
                     ("07", "about", "about"),
                     ("08", "detection coverage", "scenarios"),
+                    ("09", "share profile", "share"),
                     ("00", "exit", "quit"),
                 ],
                 "Audit your ingest map before an incident forces the question.",
@@ -125,29 +131,21 @@ class FractureTui:
                 self.about_screen()
             elif choice in {"8", "08"}:
                 self.scenarios_screen()
+            elif choice in {"9", "09"}:
+                self.share_screen()
             else:
                 print(c("  unknown route — pick a number from the rail", ROSE))
                 pause()
 
     def profile_screen(self) -> None:
-        toggles = [
-            ("sysmon", "Sysmon endpoint telemetry"),
-            ("powershell_logs", "PowerShell script logging"),
-            ("failed_logins", "Failed login tracking"),
-            ("dns_queries", "DNS query logging"),
-            ("proxy_logs", "Web proxy logs"),
-            ("process_cmdline", "Process command-line auditing"),
-            ("lsass_monitoring", "LSASS access monitoring"),
-            ("registry_auditing", "Registry change auditing"),
-            ("scheduled_task_logs", "Scheduled task creation logs"),
-            ("vpn_auth_logs", "VPN authentication logs"),
-            ("edr_alerts", "EDR alert stream"),
-        ]
+        toggles = sensor_toggle_list()
 
         while True:
             self._banner("profile")
-            rows = []
+            rows = [c("  endpoint sources", ICE)]
             for index, (key, label) in enumerate(toggles, 1):
+                if key in ("cloudtrail",):
+                    rows.append(c("  cloud sources", ICE))
                 enabled = bool(getattr(self.profile, key))
                 mark = c("ON ", MINT) if enabled else c("OFF", ROSE)
                 rows.append(f"  {c(f'{index:02d}', GOLD)}  {mark}  {label}")
@@ -295,8 +293,9 @@ class FractureTui:
             ("01", "windows-default", "stock logging only"),
             ("02", "sysmon-basic", "common starter stack"),
             ("03", "soc-starter", "lean SOC bundle"),
-            ("04", "hospital", "high-sensitivity template"),
+            ("04", "hospital", "full coverage"),
             ("05", "minimal-budget", "cheap wins first"),
+            ("06", "cloud-hybrid", "endpoint + aws/azure"),
         ]
 
         while True:
@@ -356,6 +355,69 @@ class FractureTui:
                 self._banner("scenarios")
                 continue
             print(c("  pick a drill number or 00 to return", ROSE))
+            pause()
+
+    def share_screen(self) -> None:
+        shared = Path("shared") / "fracture-profile.yaml"
+
+        while True:
+            self._banner("share")
+            body = [
+                f"yaml path: {shared}",
+                "",
+                "  01  export current profile → yaml",
+                "  02  import yaml → active profile",
+                "  03  diff current vs yaml on disk",
+                "",
+                "  00  back",
+            ]
+            print(
+                self._frame(
+                    "share",
+                    "share — team profile yaml",
+                    body,
+                    footer="Use in CI with: fracture check --profile shared/fracture-profile.yaml",
+                )
+            )
+            choice = input(c("\n  fracture/share › ", BOLD + GOLD)).strip().lower()
+            if choice in {"0", "00", "b", "back"}:
+                return
+            if choice in {"1", "01"}:
+                export_profile_yaml(self.profile, shared)
+                print(c(f"  exported → {shared}", MINT))
+                pause()
+                continue
+            if choice in {"2", "02"}:
+                if not shared.is_file():
+                    print(c(f"  missing file: {shared}", ROSE))
+                    pause()
+                    continue
+                self.profile = load_profile_file(shared)
+                save_profile(self.profile, self.profile_path)
+                self.last_scan = scan_profile(self.profile)
+                print(c(f"  imported ← {shared}", MINT))
+                pause()
+                continue
+            if choice in {"3", "03"}:
+                if not shared.is_file():
+                    print(c(f"  missing file: {shared}", ROSE))
+                    pause()
+                    continue
+                other = load_profile_file(shared)
+                rows = diff_profiles(self.profile, other)
+                lines = [f"current: {self.profile.name}", f"yaml:    {other.name}", ""]
+                if not rows:
+                    lines.append(c("  no source differences", MINT))
+                else:
+                    lines.append("  source changes (current → yaml):")
+                    for label, left, right in rows:
+                        left_mark = "on" if left else "off"
+                        right_mark = "on" if right else "off"
+                        lines.append(f"    {label}: {left_mark} → {right_mark}")
+                print(self._frame("share", "profile diff", lines))
+                pause()
+                continue
+            print(c("  pick 01, 02, 03, or 00", ROSE))
             pause()
 
     def _scenario_detail(self, result: ScenarioResult) -> None:

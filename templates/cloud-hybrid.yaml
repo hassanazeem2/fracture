@@ -1,0 +1,10 @@
+name: cloud-hybrid
+sensors:
+  sysmon: true
+  failed_logins: true
+  edr_alerts: true
+  cloudtrail: true
+  entra_signins: true
+  vpc_flow_logs: true
+  guardduty_findings: true
+description: Hybrid endpoint + AWS/Azure logging starter.

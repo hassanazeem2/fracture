@@ -2,6 +2,16 @@
 
 All notable changes to FRACTURE are documented here.
 
+## [0.4.0] - 2026-06-29
+
+### Added
+
+- Cloud log sources: CloudTrail, Entra sign-ins, VPC flow logs, GuardDuty findings
+- Cloud detection patterns (AWS API abuse, Entra token theft, cloud network pivot)
+- `cloud-hybrid` stack preset for endpoint + cloud logging
+- Menu `09` — export/import/diff shareable yaml profiles under `shared/`
+- CI-friendly `fracture check --profile`, `--template`, `--min-coverage`, `--json`, `--quiet`
+
 ## [0.3.1] - 2026-06-28
 
 ### Changed
