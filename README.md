@@ -42,7 +42,7 @@ i'm **Hassan Azeem**, college junior studying **cybersecurity** and **cloud secu
 
 FRACTURE came from a gap i kept hitting in labs: everyone says *enable Sysmon*, *ship 4625*, *turn on 4104* — but i had no quick way to check whether **my** stack would actually catch cred spray, LSASS dumps, or DNS exfil without spinning up a full purple-team engagement.
 
-⚠️ **work in progress** — i'm updating this repo frequently. v0.3.x works, but screens, checks, and features will keep changing. treat it as a learning project that happens to be useful.
+⚠️ **work in progress** — i'm updating this repo frequently. v0.4.x works, but screens, checks, and features will keep changing. treat it as a learning project that happens to be useful.
 
 <br>
 
@@ -54,7 +54,8 @@ full walkthrough — boot → menu → profile → gap audit → detection cover
 
 <div align="center">
 
-![FRACTURE terminal demo — full walkthrough](docs/images/fracture-demo.jpg)
+![FRACTURE terminal demo — full walkthrough] <img width="1876" height="1828" alt="Screen Recording 2026-06-29 at 3 40 55 AM" src="https://github.com/user-attachments/assets/b03f70dd-404b-49dd-90d6-1ca13439ff40" />
+
 
 *recorded on my machine with `make run`*
 
@@ -153,6 +154,7 @@ make reset && make run
 | `06` | export | write reports to `artifacts/` |
 | `07` | about | project info |
 | `08` | detection coverage | T1110, T1059, T1003… mapped to your sources — `[ok]` or `[gap]` |
+| `09` | share profile | export/import/diff yaml under `shared/` for your team |
 | `00` | exit | save + quit |
 
 <br>
@@ -175,6 +177,10 @@ make reset && make run
 | Scheduled task logs | task creation (4698) |
 | VPN auth logs | remote access trail |
 | EDR alerts | endpoint alerts into SIEM |
+| CloudTrail | AWS API activity — keys, IAM, resource changes |
+| Entra sign-ins | Azure AD auth trail |
+| VPC flow logs | cloud network visibility |
+| GuardDuty | AWS threat findings into SIEM |
 
 </details>
 
@@ -190,6 +196,7 @@ make reset && make run
 | `soc-starter` | lean SOC target stack |
 | `hospital` | everything on — high-sensitivity thought experiment |
 | `minimal-budget` | cheap wins when you have no budget |
+| `cloud-hybrid` | endpoint + AWS/Azure logging starter |
 
 load from menu `05`, tweak in `01`.
 
@@ -215,6 +222,13 @@ fracture/
 make test    # run unit tests
 ```
 
+CI check (no TUI):
+
+```bash
+PYTHONPATH=src python3 -m fracture check --template soc-starter --quiet
+PYTHONPATH=src python3 -m fracture check --profile shared/fracture-profile.yaml --min-coverage 70 --json --quiet
+```
+
 <br>
 
 ---
@@ -224,11 +238,11 @@ make test    # run unit tests
 stuff i want to add as i keep learning:
 
 - [ ] parse real Sysmon / GPO / Azure exports instead of manual toggles
-- [ ] cloud log sources — CloudTrail, Entra sign-ins (cloud sec classes 👀)
-- [ ] diff two profiles side-by-side
-- [ ] shareable profile import/export for teams
+- [x] cloud log sources — CloudTrail, Entra sign-ins, VPC flow, GuardDuty
+- [x] diff two profiles side-by-side
+- [x] shareable profile import/export for teams
 - [ ] better HTML report
-- [ ] CI mode — check a committed yaml profile non-interactively
+- [x] CI mode — `fracture check --profile` / `--template`
 
 ideas welcome → [open an issue](https://github.com/hassanazeem2/fracture/issues)
 
