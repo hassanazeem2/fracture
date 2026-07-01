@@ -1,0 +1,11 @@
+name: homelab-ingest
+sensors:
+  sysmon: true
+  edr_alerts: true
+windows_audit:
+  failed_logins: true
+  powershell_script: true
+  process_creation: true
+cloud_ingest:
+  cloudtrail: true
+  entra_signins: true

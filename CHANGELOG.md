@@ -2,6 +2,21 @@
 
 All notable changes to FRACTURE are documented here.
 
+## [0.5.0] - 2026-06-29
+
+### Added
+
+- Config importers for Sysmon XML and ingest-audit YAML (`src/fracture/importers.py`)
+- `fracture import` — convert configs into shareable yaml profiles (`--merge`, `--apply`)
+- `fracture diff` — compare two profile files from the CLI
+- `fracture export` — write md/json/html reports without launching the TUI
+- Menu `09` option `04` — import Sysmon or ingest audit configs into the active profile
+- Example configs under `examples/` (`sysmon-minimal.xml`, `ingest-audit.example.yaml`)
+
+### Changed
+
+- HTML report layout — coverage meter, severity bars, drill table, FRACTURE branding
+
 ## [0.4.0] - 2026-06-29
 
 ### Added

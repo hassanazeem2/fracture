@@ -32,6 +32,7 @@ from .engine import (
     severity_counts,
 )
 from .exporter import export_html, export_json, export_markdown
+from .importers import import_config, merge_profiles
 from .style import (
     ASH,
     AMBER,
@@ -368,6 +369,7 @@ class FractureTui:
                 "  01  export current profile → yaml",
                 "  02  import yaml → active profile",
                 "  03  diff current vs yaml on disk",
+                "  04  import config (sysmon xml / ingest audit)",
                 "",
                 "  00  back",
             ]
@@ -417,7 +419,34 @@ class FractureTui:
                 print(self._frame("share", "profile diff", lines))
                 pause()
                 continue
-            print(c("  pick 01, 02, 03, or 00", ROSE))
+            if choice in {"4", "04"}:
+                path_str = input(c("  config path › ", BOLD + GOLD)).strip()
+                if not path_str:
+                    continue
+                path = Path(path_str)
+                if not path.is_file():
+                    print(c(f"  missing file: {path}", ROSE))
+                    pause()
+                    continue
+                try:
+                    result = import_config(path)
+                except (OSError, ValueError) as exc:
+                    print(c(f"  import failed: {exc}", ROSE))
+                    pause()
+                    continue
+                merge = input(c("  merge onto current profile? [Y/n] › ", BOLD + GOLD)).strip().lower()
+                if merge in {"n", "no"}:
+                    self.profile = result.profile
+                else:
+                    self.profile = merge_profiles(self.profile, result.profile)
+                save_profile(self.profile, self.profile_path)
+                self.last_scan = scan_profile(self.profile)
+                print(c(f"  imported ← {path} ({result.source})", MINT))
+                for note in result.notes:
+                    print(c(f"    · {note}", ASH))
+                pause()
+                continue
+            print(c("  pick 01–04 or 00", ROSE))
             pause()
 
     def _scenario_detail(self, result: ScenarioResult) -> None:

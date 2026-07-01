@@ -154,7 +154,7 @@ make reset && make run
 | `06` | export | write reports to `artifacts/` |
 | `07` | about | project info |
 | `08` | detection coverage | T1110, T1059, T1003… mapped to your sources — `[ok]` or `[gap]` |
-| `09` | share profile | export/import/diff yaml under `shared/` for your team |
+| `09` | share profile | export/import/diff yaml + import Sysmon/audit configs |
 | `00` | exit | save + quit |
 
 <br>
@@ -210,9 +210,10 @@ load from menu `05`, tweak in `01`.
 
 ```
 fracture/
-├── src/fracture/     # tui, engine, ascii art, exporters
+├── src/fracture/     # tui, engine, ascii art, exporters, importers
 ├── templates/        # yaml stack presets
-├── tests/            # engine tests
+├── examples/         # sample Sysmon xml + ingest audit yaml
+├── tests/            # engine + importer tests
 ├── docs/images/      # readme media
 ├── Makefile          # run · test · reset
 └── pyproject.toml
@@ -229,6 +230,15 @@ PYTHONPATH=src python3 -m fracture check --template soc-starter --quiet
 PYTHONPATH=src python3 -m fracture check --profile shared/fracture-profile.yaml --min-coverage 70 --json --quiet
 ```
 
+Import a real config into a shareable profile:
+
+```bash
+PYTHONPATH=src python3 -m fracture import examples/sysmon-minimal.xml --apply
+PYTHONPATH=src python3 -m fracture import examples/ingest-audit.example.yaml --merge shared/fracture-profile.yaml
+PYTHONPATH=src python3 -m fracture diff .fracture/profile.json shared/fracture-profile.yaml
+PYTHONPATH=src python3 -m fracture export --out artifacts
+```
+
 <br>
 
 ---
@@ -237,11 +247,11 @@ PYTHONPATH=src python3 -m fracture check --profile shared/fracture-profile.yaml 
 
 stuff i want to add as i keep learning:
 
-- [ ] parse real Sysmon / GPO / Azure exports instead of manual toggles
+- [x] parse Sysmon XML and ingest-audit YAML (GPO/Azure exports next)
 - [x] cloud log sources — CloudTrail, Entra sign-ins, VPC flow, GuardDuty
 - [x] diff two profiles side-by-side
 - [x] shareable profile import/export for teams
-- [ ] better HTML report
+- [x] better HTML report
 - [x] CI mode — `fracture check --profile` / `--template`
 
 ideas welcome → [open an issue](https://github.com/hassanazeem2/fracture/issues)
