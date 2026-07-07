@@ -2,6 +2,20 @@
 
 All notable changes to FRACTURE are documented here.
 
+## [1.0.0] - 2026-07-07
+
+### Added
+
+- GitHub Actions CI workflow (`.github/workflows/ci.yml`)
+- Matrix test runs on Python 3.11, 3.12, and 3.13
+- CLI smoke checks in CI — `check`, `import`, `diff`, and `export`
+
+### Changed
+
+- Version bump to **1.0.0** — first stable release milestone
+- README badges now show live CI status and version
+- Project layout docs include `.github/workflows/`
+
 ## [0.5.0] - 2026-06-29
 
 ### Added

@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install package
+        run: pip install -e .
+
+      - name: Run unit tests
+        run: make test
+
+      - name: CLI smoke check
+        run: |
+          fracture check --template soc-starter --quiet
+          fracture import examples/sysmon-minimal.xml --out /tmp/fracture-profile.yaml
+          fracture diff examples/ingest-audit.example.yaml /tmp/fracture-profile.yaml
+          fracture export --template windows-default --out /tmp/fracture-artifacts

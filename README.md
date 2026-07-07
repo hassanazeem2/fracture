@@ -16,7 +16,8 @@
 <br>
 
 ![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue?style=flat-square)
-![status](https://img.shields.io/badge/status-active%20development-orange?style=flat-square)
+![CI](https://github.com/hassanazeem2/fracture/actions/workflows/ci.yml/badge.svg)
+![version](https://img.shields.io/badge/version-1.0.0-amber?style=flat-square)
 ![license](https://img.shields.io/badge/license-MIT-green?style=flat-square)
 ![platform](https://img.shields.io/badge/platform-terminal-lightgrey?style=flat-square)
 
@@ -210,18 +211,21 @@ load from menu `05`, tweak in `01`.
 
 ```
 fracture/
-├── src/fracture/     # tui, engine, ascii art, exporters, importers
-├── templates/        # yaml stack presets
-├── examples/         # sample Sysmon xml + ingest audit yaml
-├── tests/            # engine + importer tests
-├── docs/images/      # readme media
-├── Makefile          # run · test · reset
+├── .github/workflows/  # CI — tests + CLI smoke on push
+├── src/fracture/       # tui, engine, ascii art, exporters, importers
+├── templates/          # yaml stack presets
+├── examples/           # sample Sysmon xml + ingest audit yaml
+├── tests/              # engine + importer tests
+├── docs/images/        # readme media
+├── Makefile            # run · test · reset
 └── pyproject.toml
 ```
 
 ```bash
 make test    # run unit tests
 ```
+
+GitHub Actions runs the same suite on every push to `main` (Python 3.11–3.13).
 
 CI check (no TUI):
 
@@ -253,6 +257,9 @@ stuff i want to add as i keep learning:
 - [x] shareable profile import/export for teams
 - [x] better HTML report
 - [x] CI mode — `fracture check --profile` / `--template`
+- [x] GitHub Actions — automated tests on every push
+
+future ideas: GPO / Azure export parsers, pip publish, broader importer coverage.
 
 ideas welcome → [open an issue](https://github.com/hassanazeem2/fracture/issues)
 
