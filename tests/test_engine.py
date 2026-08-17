@@ -5,6 +5,8 @@ from pathlib import Path
 import tempfile
 
 from fracture.engine import (
+    SCENARIOS,
+    SENSOR_KEYS,
     SensorProfile,
     apply_template,
     diff_profiles,
@@ -16,6 +18,7 @@ from fracture.engine import (
     resolve_profile,
     save_profile,
     scan_profile,
+    sensor_scenario_coverage_matrix,
     severity_counts,
 )
 
@@ -52,6 +55,27 @@ class EngineTests(unittest.TestCase):
         results = replay_all_scenarios(SensorProfile())
         blind = [item for item in results if not item.visible]
         self.assertGreater(len(blind), 0)
+
+    def test_sensor_scenario_matrix_has_stable_dimensions_and_order(self) -> None:
+        matrix = sensor_scenario_coverage_matrix(SensorProfile())
+
+        self.assertEqual([row.sensor_key for row in matrix.rows], SENSOR_KEYS)
+        self.assertEqual([scenario.id for scenario in matrix.scenarios], [scenario.id for scenario in SCENARIOS])
+        for row in matrix.rows:
+            self.assertEqual([cell.scenario_id for cell in row.cells], [scenario.id for scenario in SCENARIOS])
+
+    def test_sensor_scenario_matrix_marks_profile_coverage(self) -> None:
+        matrix = sensor_scenario_coverage_matrix(SensorProfile(failed_logins=True))
+        rows = {row.sensor_key: row for row in matrix.rows}
+        failed_login_cells = {cell.scenario_id: cell for cell in rows["failed_logins"].cells}
+        vpn_cells = {cell.scenario_id: cell for cell in rows["vpn_auth_logs"].cells}
+
+        self.assertTrue(failed_login_cells["credential-spray"].required)
+        self.assertTrue(failed_login_cells["credential-spray"].covered)
+        self.assertFalse(failed_login_cells["dns-exfil"].required)
+        self.assertFalse(failed_login_cells["dns-exfil"].covered)
+        self.assertTrue(vpn_cells["credential-spray"].required)
+        self.assertFalse(vpn_cells["credential-spray"].covered)
 
     def test_severity_counts(self) -> None:
         scan = scan_profile(SensorProfile())

@@ -1,9 +1,16 @@
 from __future__ import annotations
 
 import json
+from html import escape
 from pathlib import Path
 
-from .engine import ScanResult, SensorProfile, replay_all_scenarios, severity_counts
+from .engine import (
+    ScanResult,
+    SensorProfile,
+    replay_all_scenarios,
+    sensor_scenario_coverage_matrix,
+    severity_counts,
+)
 
 
 def export_markdown(profile: SensorProfile, scan: ScanResult, path: Path) -> Path:
@@ -75,6 +82,7 @@ def export_json(profile: SensorProfile, scan: ScanResult, path: Path) -> Path:
 
 def export_html(profile: SensorProfile, scan: ScanResult, path: Path) -> Path:
     results = replay_all_scenarios(profile)
+    matrix = sensor_scenario_coverage_matrix(profile)
     visible = sum(1 for item in results if item.visible)
     counts = severity_counts(scan)
     rows = "".join(
@@ -101,6 +109,23 @@ def export_html(profile: SensorProfile, scan: ScanResult, path: Path) -> Path:
   <span class="sev-count">{count}</span>
 </div>"""
         for level, count in counts.items()
+    )
+    matrix_headings = "".join(
+        f'<th scope="col" title="{escape(scenario.title)}">'
+        f'<span>{escape(scenario.title)}</span></th>'
+        for scenario in matrix.scenarios
+    )
+    matrix_rows = "".join(
+        f"""<tr>
+  <th scope="row"><span class="source-state {'enabled' if row.enabled else 'disabled'}">{'on' if row.enabled else 'off'}</span>{escape(row.sensor_label)}</th>
+  {''.join(
+      f'<td class="{"covered" if cell.covered else "missing" if cell.required else "not-required"}" '
+      f'aria-label="{"covered" if cell.covered else "missing" if cell.required else "not required"}">'
+      f'{"✓" if cell.covered else "×" if cell.required else "·"}</td>'
+      for cell in row.cells
+  )}
+</tr>"""
+        for row in matrix.rows
     )
     html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -189,6 +214,40 @@ def export_html(profile: SensorProfile, scan: ScanResult, path: Path) -> Path:
     .sev-fill.high {{ background: var(--gold); }}
     .sev-fill.medium {{ background: var(--ice); }}
     .sev-label, .sev-count {{ color: var(--ash); font-size: 0.85rem; text-transform: capitalize; }}
+    .matrix-scroll {{ overflow-x: auto; border: 1px solid var(--fog); margin-top: 0.75rem; }}
+    .coverage-matrix {{ width: max-content; min-width: 100%; margin: 0; }}
+    .coverage-matrix th:first-child {{
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      min-width: 245px;
+      background: #0d1117;
+    }}
+    .coverage-matrix thead th {{ height: 165px; min-width: 54px; padding: 0.45rem; vertical-align: bottom; }}
+    .coverage-matrix thead th span {{
+      display: inline-block;
+      width: 1.2rem;
+      white-space: nowrap;
+      transform: rotate(-55deg);
+      transform-origin: bottom left;
+    }}
+    .coverage-matrix td {{ min-width: 54px; padding: 0.5rem; text-align: center; font-size: 1.05rem; }}
+    .coverage-matrix td.covered {{ color: var(--mint); background: #10231f; }}
+    .coverage-matrix td.missing {{ color: var(--rose); background: #2b151b; }}
+    .coverage-matrix td.not-required {{ color: #4b5563; }}
+    .source-state {{
+      display: inline-block;
+      width: 2.4rem;
+      margin-right: 0.55rem;
+      font-size: 0.7rem;
+      text-align: center;
+      text-transform: uppercase;
+    }}
+    .source-state.enabled {{ color: var(--mint); }}
+    .source-state.disabled {{ color: var(--rose); }}
+    .legend {{ color: var(--ash); font-size: 0.82rem; }}
+    .legend .covered {{ color: var(--mint); }}
+    .legend .missing {{ color: var(--rose); }}
     .footer {{ margin-top: 2rem; color: var(--ash); font-size: 0.85rem; }}
     .crack {{ color: var(--fog); text-align: center; margin: 1rem 0; }}
   </style>
@@ -223,6 +282,14 @@ def export_html(profile: SensorProfile, scan: ScanResult, path: Path) -> Path:
         <tr><th>Status</th><th>Pattern</th><th>Required logs</th></tr>
         {drill_rows}
       </table>
+      <h2>Sensor × scenario matrix</h2>
+      <p class="legend"><span class="covered">✓ enabled</span> · <span class="missing">× required but disabled</span> · · not required</p>
+      <div class="matrix-scroll">
+        <table class="coverage-matrix">
+          <thead><tr><th scope="col">Log source</th>{matrix_headings}</tr></thead>
+          <tbody>{matrix_rows}</tbody>
+        </table>
+      </div>
       <div class="crack">╲──────────── fracture ────────────╱</div>
       <p class="footer">Hassan Azeem · FRACTURE · hazeem.org</p>
     </div>
