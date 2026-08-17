@@ -202,6 +202,27 @@ class ScenarioResult:
     missing: list[str]
 
 
+@dataclass(frozen=True)
+class CoverageMatrixCell:
+    scenario_id: str
+    required: bool
+    covered: bool
+
+
+@dataclass(frozen=True)
+class SensorCoverageRow:
+    sensor_key: str
+    sensor_label: str
+    enabled: bool
+    cells: tuple[CoverageMatrixCell, ...]
+
+
+@dataclass(frozen=True)
+class SensorScenarioCoverageMatrix:
+    scenarios: tuple[AttackScenario, ...]
+    rows: tuple[SensorCoverageRow, ...]
+
+
 SCENARIOS: list[AttackScenario] = [
     AttackScenario(
         id="credential-spray",
@@ -308,6 +329,28 @@ def replay_scenario(profile: SensorProfile, scenario: AttackScenario) -> Scenari
 
 def replay_all_scenarios(profile: SensorProfile) -> list[ScenarioResult]:
     return [replay_scenario(profile, scenario) for scenario in SCENARIOS]
+
+
+def sensor_scenario_coverage_matrix(profile: SensorProfile) -> SensorScenarioCoverageMatrix:
+    """Map every sensor to every scenario, including current profile coverage."""
+    scenarios = tuple(SCENARIOS)
+    rows = tuple(
+        SensorCoverageRow(
+            sensor_key=sensor_key,
+            sensor_label=SENSOR_LABELS[sensor_key],
+            enabled=bool(getattr(profile, sensor_key)),
+            cells=tuple(
+                CoverageMatrixCell(
+                    scenario_id=scenario.id,
+                    required=sensor_key in scenario.sensors,
+                    covered=bool(getattr(profile, sensor_key)) and sensor_key in scenario.sensors,
+                )
+                for scenario in scenarios
+            ),
+        )
+        for sensor_key in SENSOR_KEYS
+    )
+    return SensorScenarioCoverageMatrix(scenarios=scenarios, rows=rows)
 
 
 def _template_dirs() -> list[Path]:
